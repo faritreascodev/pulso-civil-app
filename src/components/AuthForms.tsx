@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
 import { askReset, login, register, reset, type FormState } from "@/app/actions";
 import { KINDS, NEEDS, keysOf } from "@/lib/catalog";
+import { Group } from "./Group";
 import { Icon } from "./Icon";
 
 const Message = ({ s }: { s: FormState }) => (s.message ? <p role={s.ok ? "status" : "alert"} className={`note ${s.ok ? "note--ok" : "note--bad"}`}>{s.message}</p> : null);
@@ -35,8 +36,8 @@ export function RegisterForm({ cantons }: { cantons: { id: number; name: string 
       <Input s={s} name="phone" label="Celular" type="tel" auto="tel" />
       <Input s={s} name="email" label="Correo" type="email" auto="username" />
       <Input s={s} name="password" label="Contraseña" type="password" auto="new-password" hint="Al menos 12 caracteres" />
-      <fieldset className="stack-s"><legend>¿En qué cantones trabajan? <span className="hint">Sin elegir, todos</span></legend><div className="chips">{cantons.map((c) => <label key={c.id} className="chip"><input type="checkbox" name="cantons" value={c.id} defaultChecked={had("cantons", String(c.id))} />{c.name}</label>)}</div></fieldset>
-      <fieldset className="stack-s"><legend>¿Qué pueden dar? <span className="hint">Sin elegir, cualquier ayuda</span></legend><div className="chips">{keysOf(NEEDS).map((n) => <label key={n} className="chip"><input type="checkbox" name="needs" value={n} defaultChecked={had("needs", n)} /><Icon name={n} />{NEEDS[n]}</label>)}</div></fieldset>
+      <Group className="stack-s" label="¿En qué cantones trabajan?" hint="Sin elegir, todos"><div className="chips">{cantons.map((c) => <label key={c.id} className="chip"><input type="checkbox" name="cantons" value={c.id} defaultChecked={had("cantons", String(c.id))} />{c.name}</label>)}</div></Group>
+      <Group className="stack-s" label="¿Qué pueden dar?" hint="Sin elegir, cualquier ayuda"><div className="chips">{keysOf(NEEDS).map((n) => <label key={n} className="chip"><input type="checkbox" name="needs" value={n} defaultChecked={had("needs", n)} /><Icon name={n} />{NEEDS[n]}</label>)}</div></Group>
       <div className="field"><label htmlFor="about">Qué hacen y cómo comprobarlo <span className="hint">(página, RUC o red social)</span></label><textarea id="about" name="about" maxLength={400} defaultValue={(s.values?.about as string) ?? ""} /></div>
       <p className="soft">Revisamos cada institución antes de mostrarle datos de contacto.</p>
       <button className="btn btn--main" disabled={busy}>{busy ? "Enviando…" : "Registrar institución"}</button>

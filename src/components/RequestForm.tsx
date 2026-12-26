@@ -1,15 +1,16 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { GROUPS, NEEDS, URGENCY, keysOf, type Group, type Need, type Urgency } from "@/lib/catalog";
+import { GROUPS, NEEDS, URGENCY, keysOf, type Group as GroupKey, type Need, type Urgency } from "@/lib/catalog";
 import { api, KEYS, load, measure, save, uuid, type ApiError, type Mine } from "@/lib/client";
 import { ecuadorMobile, normalize } from "@/lib/text";
+import { Group } from "./Group";
 import { Icon } from "./Icon";
 import { PlaceField, type Place } from "./PlaceField";
 import { PushButton } from "./PushButton";
 
 type Form = {
-  clientKey: string; needs: Need[]; urgency: Urgency | ""; people: number; groups: Group[]; details: string; name: string; phone: string;
+  clientKey: string; needs: Need[]; urgency: Urgency | ""; people: number; groups: GroupKey[]; details: string; name: string; phone: string;
   cantonId: number | null; placeId: number | null; placeName: string; reference: string; lat: number | null; lng: number | null; accuracy: number | null;
 };
 type Photo = { key: string; blob: Blob; url: string; state: "ready" | "sent" | "failed"; problem?: string };
@@ -185,9 +186,9 @@ export function RequestForm({ cantons }: { cantons: { id: number; name: string }
           <div className="chips" role="group" aria-labelledby="t-needs" aria-describedby={errors.needs && "e-needs"}>
             {keysOf(NEEDS).map((n, i) => <label key={n} className="chip"><input id={i === 0 ? "needs" : undefined} type="checkbox" checked={f.needs.includes(n)} onChange={() => set({ needs: toggle(f.needs, n) })} /><Icon name={n} />{NEEDS[n]}</label>)}
           </div>{err("needs")}
-          <fieldset className="field"><legend>¿Para cuándo?</legend>
+          <Group className="field" label="¿Para cuándo?" radio>
             <div className="chips chips--row">{keysOf(URGENCY).map((u, i) => <label key={u} className="chip"><input id={i === 0 ? "urgency" : undefined} type="radio" name="urgency" checked={f.urgency === u} onChange={() => set({ urgency: u })} />{URGENCY[u]}</label>)}</div>{err("urgency")}
-          </fieldset>
+          </Group>
           <div className="field"><label htmlFor="people">¿Para cuántas personas?</label>
             <div className="stepper">
               <button type="button" className="btn" aria-label="Una menos" onClick={() => set({ people: Math.max(1, (f.people || 1) - 1) })}>−</button>
@@ -195,9 +196,9 @@ export function RequestForm({ cantons }: { cantons: { id: number; name: string }
               <button type="button" className="btn" aria-label="Una más" onClick={() => set({ people: Math.min(5000, (f.people || 0) + 1) })}>+</button>
             </div>{err("people")}
           </div>
-          <fieldset className="field"><legend>¿Hay entre ellas? <span className="hint">(opcional, solo lo ven instituciones)</span></legend>
+          <Group className="field" label="¿Hay entre ellas?" hint="(opcional, solo lo ven instituciones)">
             <div className="chips">{keysOf(GROUPS).map((g) => <label key={g} className="chip"><input type="checkbox" checked={f.groups.includes(g)} onChange={() => set({ groups: toggle(f.groups, g) })} />{GROUPS[g]}</label>)}</div>
-          </fieldset>
+          </Group>
         </section>
 
         <section onFocus={() => step("form_place")}>
