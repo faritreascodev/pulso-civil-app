@@ -38,6 +38,7 @@ Sin worker propio, un cron puede llamar cada minuto a `POST /api/tareas`, y una 
 
 ```sh
 docker compose exec -T db pg_dump -U pulso -Fc pulso > pulso.dump
+docker compose exec -T db createdb -U pulso pulso_nueva
 docker compose exec -T db pg_restore -U pulso -d pulso_nueva --no-owner < pulso.dump
 ```
 
