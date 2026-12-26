@@ -41,6 +41,7 @@ export function RequestForm({ cantons }: { cantons: { id: number; name: string }
   const [nearby, setNearby] = useState<Nearby[]>([]);
   const [sent, setSent] = useState<Mine | null>(null);
   const [restored, setRestored] = useState(false);
+  const [ready, setReady] = useState(false);
   const title = useRef<HTMLHeadingElement>(null);
   const alertBox = useRef<HTMLDivElement>(null);
   const seen = useRef(new Set<string>());
@@ -53,6 +54,7 @@ export function RequestForm({ cantons }: { cantons: { id: number; name: string }
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setF({ ...EMPTY, ...me, ...draft, clientKey: draft?.clientKey || uuid() });
     setRestored(Boolean(draft?.needs?.length));
+    setReady(true);
     measure("form_open");
   }, []);
   useEffect(() => { if (f.clientKey && !sent) save(KEYS.draft, f); }, [f, sent]);
@@ -175,10 +177,12 @@ export function RequestForm({ cantons }: { cantons: { id: number; name: string }
         {listed.length ? <><strong>Falta completar algo</strong><ul>{listed.map((k) => <li key={k}><a href={`#${k}`} onClick={(e) => { e.preventDefault(); document.getElementById(k)?.focus(); }}>{errors[k]}</a></li>)}</ul></>
           : problem && <p><strong>Todavía no se publicó.</strong> {problem.message} {problem.offline && "Guardamos lo que escribiste. Se enviará solo cuando vuelva la señal, no cierres esta página."}</p>}
       </div>
-      <div className="steps">
+      {!ready && <p role="status">Cargando el formulario…</p>}
+      {/* Bloqueado hasta que responde: en un teléfono lento, un toque temprano se perdería. */}
+      <fieldset className="steps" disabled={!ready}>
         <section>
-          <fieldset aria-describedby={errors.needs && "e-needs"}><legend className="label"><h2>¿Qué necesitan?</h2></legend></fieldset>
-          <div className="chips" role="group" aria-label="Ayudas">
+          <h2 id="t-needs">¿Qué necesitan?</h2>
+          <div className="chips" role="group" aria-labelledby="t-needs" aria-describedby={errors.needs && "e-needs"}>
             {keysOf(NEEDS).map((n, i) => <label key={n} className="chip"><input id={i === 0 ? "needs" : undefined} type="checkbox" checked={f.needs.includes(n)} onChange={() => set({ needs: toggle(f.needs, n) })} /><Icon name={n} />{NEEDS[n]}</label>)}
           </div>{err("needs")}
           <fieldset className="field"><legend>¿Para cuándo?</legend>
@@ -237,7 +241,7 @@ export function RequestForm({ cantons }: { cantons: { id: number; name: string }
           <p className="note"><strong>Se publica:</strong> tu primer nombre, el barrio y lo que necesitan. <strong>Solo lo ven instituciones aprobadas:</strong> tu celular, la calle y la ubicación exacta. <Link href="/privacidad">Más sobre tus datos</Link></p>
           <button className="btn btn--main btn--wide" disabled={busy}>{busy ? "Publicando…" : problem?.offline ? "Reintentar" : "Publicar ayuda"}</button>
         </section>
-      </div>
+      </fieldset>
     </form>
   );
 }

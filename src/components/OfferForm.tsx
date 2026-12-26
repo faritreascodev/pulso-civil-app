@@ -5,11 +5,11 @@ import { api, KEYS, load, measure, save, uuid, type ApiError } from "@/lib/clien
 
 export function OfferForm({ code, name: who }: { code: string; name: string }) {
   const [v, setV] = useState({ name: "", phone: "", message: "" });
-  const [state, setState] = useState<"idle" | "busy" | "sent">("idle");
+  const [state, setState] = useState<"loading" | "idle" | "busy" | "sent">("loading");
   const [error, setError] = useState<ApiError | null>(null);
   const key = useRef("");
   // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { key.current = uuid(); setV((o) => ({ ...o, ...load(KEYS.me, {}) })); }, []);
+  useEffect(() => { key.current = uuid(); setV((o) => ({ ...o, ...load(KEYS.me, {}) })); setState("idle"); }, []);
   async function send(e: React.FormEvent) {
     e.preventDefault(); setState("busy"); setError(null);
     try {
@@ -25,9 +25,11 @@ export function OfferForm({ code, name: who }: { code: string; name: string }) {
     <form className="note note--side stack" onSubmit={send} noValidate>
       <div className="stack-s"><h2>Quiero ayudar</h2><p>Deja tu número. Solo lo verá {who}, y te llamará si le sirve.</p></div>
       {error && <p role="alert" className="error">{error.message}</p>}
+      <fieldset className="stack" disabled={state !== "idle"}>
       {field("name", "Tu nombre", "text", "name")}{field("phone", "Tu celular", "tel", "tel")}
       <div className="field"><label htmlFor="o-m">¿Qué puedes dar? <span className="hint">(opcional)</span></label><textarea id="o-m" maxLength={300} value={v.message} onChange={(e) => setV({ ...v, message: e.target.value })} /></div>
-      <button className="btn btn--main" disabled={state === "busy"}>{state === "busy" ? "Enviando…" : "Ofrecer ayuda"}</button>
+      <button className="btn btn--main">{state === "busy" ? "Enviando…" : "Ofrecer ayuda"}</button>
+      </fieldset>
     </form>
   );
 }
