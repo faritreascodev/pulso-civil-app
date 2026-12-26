@@ -1,4 +1,7 @@
 name: pulso-ayudas
+x-env: &env
+  env_file: .env
+  restart: unless-stopped
 services:
   db:
     image: postgres:17-alpine
@@ -9,4 +12,22 @@ services:
   mail:
     image: axllent/mailpit:v1.35.1
     ports: ["127.0.0.1:8026:8025", "127.0.0.1:1026:1025"]
+  migrate:
+    <<: *env
+    restart: "no"
+    build: { context: ., target: tools }
+    command: [node, scripts/migrate.mjs]
+    environment: &local { DATABASE_URL: "postgres://pulso:pulso-local@db:5432/pulso", SMTP_URL: "smtp://mail:1025", WORKER_URL: "http://web:3000" }
+    depends_on: { db: { condition: service_healthy } }
+  web:
+    <<: *env
+    build: { context: ., target: web }
+    environment: *local
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+  worker:
+    <<: *env
+    build: { context: ., target: tools }
+    environment: *local
+    depends_on: { web: { condition: service_healthy } }
 volumes: { db: {} }

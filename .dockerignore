@@ -1,0 +1,13 @@
+.git
+.github
+.claude
+.env
+.next
+node_modules
+artifacts
+backups
+tests
+playwright.config.ts
+vitest.config.ts
+docs
+*.md
