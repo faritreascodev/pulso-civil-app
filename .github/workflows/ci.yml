@@ -1,0 +1,57 @@
+name: CI
+on: { push: { branches: [main] }, pull_request: {} }
+permissions: { contents: read }
+concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
+jobs:
+  calidad:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx next typegen && npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm audit --audit-level=high
+  navegador:
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, matrix: { proyecto: [api, chromium, webkit, escritorio] } }
+    services:
+      db:
+        image: postgres:17-alpine
+        env: { POSTGRES_USER: pulso, POSTGRES_PASSWORD: pulso-local, POSTGRES_DB: pulso }
+        ports: ["5433:5432"]
+        options: --health-cmd "pg_isready -U pulso" --health-interval 2s --health-retries 20
+      mail: { image: "axllent/mailpit:v1.35.1", ports: ["1026:1025"] }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium ${{ matrix.proyecto == 'webkit' && 'webkit' || '' }}
+        if: matrix.proyecto != 'api'
+      - run: npm run build
+      - run: npx playwright test --project=${{ matrix.proyecto }}
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with: { name: "resultados-${{ matrix.proyecto }}", path: artifacts/ }
+  contenedores:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
+        with: { node-version: 24 }
+      - run: npm ci --omit=dev
+      - run: |
+          cp .env.example .env
+          node scripts/keys.mjs | while IFS= read -r l; do k=${l%%=*}; sed -i "s|^$k=.*|$l|" .env; done
+          docker compose up -d --build --wait web worker
+          curl -fsS localhost:3000/api/salud
+          test "$(docker compose exec -T web id -u)" != 0
+  secretos:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - run: docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.28.0 git /repo --redact --no-banner --config /repo/.gitleaks.toml
