@@ -9,6 +9,11 @@ import { canSeeContacts, currentUser } from "@/lib/session";
 /** Solo servicios de push reales: evita que alguien use el servidor para llamar a otras direcciones. */
 const HOSTS = /(^|\.)(fcm\.googleapis\.com|push\.services\.mozilla\.com|push\.apple\.com|notify\.windows\.com)$/;
 
+/** Clave pública con la que el navegador se suscribe. */
+export function GET() {
+  const key = process.env.VAPID_PUBLIC_KEY;
+  return key ? NextResponse.json({ key }) : fail(503, "Los avisos no están configurados");
+}
 export async function POST(req: Request) {
   const input = await readJson(req, pushInput);
   if ("error" in input) return input.error;
