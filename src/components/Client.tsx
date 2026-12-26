@@ -4,7 +4,14 @@ import { measure } from "@/lib/client";
 import type { METRICS } from "@/lib/schemas";
 
 export function RegisterWorker() {
-  useEffect(() => { if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {}); }, []);
+  // Espera a que la página termine: con mala señal, el formulario va primero.
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+    const go = () => void navigator.serviceWorker.register("/sw.js").catch(() => {});
+    if (document.readyState === "complete") return go();
+    window.addEventListener("load", go);
+    return () => window.removeEventListener("load", go);
+  }, []);
   return null;
 }
 export function Measure({ name }: { name: (typeof METRICS)[number] }) {
