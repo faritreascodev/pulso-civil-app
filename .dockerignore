@@ -1,0 +1,12 @@
+.git
+.env
+.venv
+**/__pycache__
+.mypy_cache
+.ruff_cache
+.pytest_cache
+artifacts
+backups
+staticfiles
+*.age
+*.key
