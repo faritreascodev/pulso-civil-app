@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { number } from "@/lib/text";
 
 export function Bars({ rows, unit = "ayudas" }: { rows: { label: string; total: number; open?: number }[]; unit?: string }) {
@@ -26,10 +26,18 @@ export function Hours({ rows }: { rows: { hour: number; total: number }[] }) {
   );
 }
 
-const W = 720, H = 230, L = 36, B = 26, T = 10;
+const H = 230, L = 36, B = 26, T = 10;
 const day = (s: string) => new Date(`${s}T12:00:00`).toLocaleDateString("es-EC", { day: "numeric", month: "short" });
 export function Daily({ rows }: { rows: { day: string; created: number; done: number }[] }) {
   const [at, setAt] = useState<number | null>(null);
+  const [W, setW] = useState(720);
+  const box = useRef<HTMLDivElement>(null);
+  // Un píxel del dibujo es un píxel de pantalla: el texto se lee igual en el teléfono.
+  useEffect(() => {
+    const o = new ResizeObserver(([e]) => setW(Math.max(260, Math.round(e!.contentRect.width))));
+    o.observe(box.current!);
+    return () => o.disconnect();
+  }, []);
   const top = Math.max(4, ...rows.map((r) => Math.max(r.created, r.done)));
   const stepY = Math.ceil(top / 4), max = stepY * 4;
   const x = (i: number) => L + (i / Math.max(1, rows.length - 1)) * (W - L - 12), y = (v: number) => T + (1 - v / max) * (H - T - B);
@@ -42,7 +50,7 @@ export function Daily({ rows }: { rows: { day: string; created: number; done: nu
   return (
     <div className="stack-s">
       <p className="legend"><span style={{ "--c": "var(--s1)" } as React.CSSProperties}>Pedidas</span><span style={{ "--c": "var(--s2)" } as React.CSSProperties}>Resueltas</span></p>
-      <div className="line">
+      <div className="line" ref={box}>
         <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Ayudas pedidas y resueltas por día. Los valores están en la tabla." onPointerMove={move} onPointerDown={move} onPointerLeave={() => setAt(null)}>
           {[0, 1, 2, 3, 4].map((n) => <g key={n}><line x1={L} x2={W - 12} y1={y(n * stepY)} y2={y(n * stepY)} stroke={n ? "var(--rule)" : "var(--edge)"} /><text x={L - 8} y={y(n * stepY) + 4} textAnchor="end">{n * stepY}</text></g>)}
           {[0, Math.floor((rows.length - 1) / 2), rows.length - 1].map((i, n) => <text key={n} x={x(i)} y={H - 6} textAnchor={n === 0 ? "start" : n === 1 ? "middle" : "end"}>{day(rows[i]!.day)}</text>)}

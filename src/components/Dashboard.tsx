@@ -26,7 +26,7 @@ export function Dashboard({ data: d, canton }: { data: Awaited<ReturnType<typeof
         <Kpi label="Ayudas pedidas" value={number(k.total)} note={`para ${number(k.people)} personas`} />
         <Kpi label="Resueltas" value={`${share} %`} note={`${number(k.done)} ayudas, ${number(k.helped)} personas`} />
         <Kpi label="Sin atender" value={number(k.open)} note={k.late ? `${number(k.late)} eran para hoy y pasaron 24 h` : "ninguna urgente atrasada"} />
-        <Kpi label="Primera respuesta" value={duration(k.respond)} note={k.resolve == null ? "mediana" : `mediana; resolver toma ${duration(k.resolve)}`} />
+        <Kpi label="Primera respuesta" value={duration(k.respond)} note={k.resolve == null ? "mediana" : `mediana. Resolver toma ${duration(k.resolve)}`} />
       </dl>
       <div className="charts">
         <Chart title="Pedidas y resueltas por día" wide><Daily rows={[...d.daily]} /></Chart>
