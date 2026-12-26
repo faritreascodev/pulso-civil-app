@@ -4,7 +4,7 @@ export default function Page() {
   return (
     <div className="narrow prose">
       <h1>Qué pasa con tus datos</h1>
-      <h2>Lo que se publica</h2><p>Tu primer nombre, el barrio, lo que necesitan, para cuántas personas y el detalle que escribas. En el mapa la ubicación se mueve hasta unos 200 metros. Si escribes un teléfono, una cédula o un correo en el detalle, lo ocultamos.</p>
+      <h2>Lo que se publica</h2><p>Tu primer nombre, el barrio, lo que necesitan, para cuántas personas y el detalle que escribas. En el mapa la ubicación se mueve hasta unos 250 metros. Si escribes un teléfono, una cédula o un correo en el detalle, lo ocultamos.</p>
       <h2>Lo que solo ven las instituciones aprobadas</h2><p>Tu nombre completo, celular, calle, ubicación exacta y si hay personas que necesitan atención especial. Cada vez que una institución abre tus datos queda registrado.</p>
       <h2>Las fotos</h2><p>Les quitamos la ubicación y los datos del teléfono. Se muestran al público solo cuando una institución las revisa.</p>
       <h2>Si ofreces ayuda</h2><p>Tu nombre, celular y mensaje los ven la persona que pidió la ayuda y la institución que la tenga a cargo.</p>
