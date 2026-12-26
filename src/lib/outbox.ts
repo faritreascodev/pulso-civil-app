@@ -29,34 +29,38 @@ async function email(to: string, m: Message) {
   mailer ??= nodemailer.createTransport(process.env.SMTP_URL, { from: process.env.MAIL_FROM });
   await mailer.sendMail({ to, subject: m.title, text: `${m.body}\n\n${link(m.url)}\n\nPulso Civil` });
 }
-async function push(id: string, m: Message) {
+/** Devuelven false cuando ya no hay a quién avisar. */
+async function push(id: string, m: Message): Promise<boolean> {
   const [s] = await sql`select endpoint, p256dh, auth from push_subscriptions where id = ${id}`;
-  if (!s) return;
+  if (!s) return false;
   try {
     await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify(m), {
       TTL: 6 * 3600, timeout: 10_000,
       vapidDetails: { subject: process.env.VAPID_SUBJECT!, publicKey: process.env.VAPID_PUBLIC_KEY!, privateKey: process.env.VAPID_PRIVATE_KEY! },
     });
+    return true;
   } catch (e) {
     const status = (e as { statusCode?: number }).statusCode;
     if (status !== 404 && status !== 410) throw e;
     await sql`delete from push_subscriptions where id = ${id}`; // El navegador anuló la suscripción.
+    return false;
   }
 }
-async function digest(institutionId: string) {
+async function digest(institutionId: string): Promise<boolean> {
   const [i] = await sql`
     select i.email, i.last_digest_at, count(r.id)::int as total, count(r.id) filter (where r.urgency = 'hoy')::int as urgent
     from institutions i left join requests r on r.status = 'abierta' and not r.hidden
       and r.created_at > coalesce(i.last_digest_at, now() - interval '1 day')
       and (cardinality(i.cantons) = 0 or r.canton_id = any(i.cantons)) and (cardinality(i.needs) = 0 or r.needs && i.needs)
     where i.id = ${institutionId} and i.status = 'approved' group by i.id`;
-  if (!i?.total) return;
+  if (!i?.total) return false;
   await email(i.email, {
     title: i.total === 1 ? "Hay una ayuda nueva en tu zona" : `Hay ${i.total} ayudas nuevas en tu zona`,
     body: i.urgent ? `${i.urgent} ${i.urgent === 1 ? "se necesita" : "se necesitan"} hoy mismo. Entra al panel para ver el contacto.` : "Entra al panel para ver el contacto.",
     url: "/panel",
   });
   await sql`update institutions set last_digest_at = now() where id = ${institutionId}`;
+  return true;
 }
 
 /** Envía lo pendiente. El arrendamiento de 2 min evita envíos dobles y recupera procesos caídos. */
@@ -68,11 +72,12 @@ export async function deliver(limit = 50) {
   let sent = 0;
   const one = async (r: Row) => {
     try {
-      if (r.channel === "push") await push(r.target, r.payload);
+      let done = true;
+      if (r.channel === "push") done = await push(r.target, r.payload);
       else if (r.channel === "email") await email(r.target, r.payload);
-      else await digest(r.target);
-      await sql`update outbox set status = 'sent', sent_at = now(), last_error = null where id = ${r.id}`;
-      sent++;
+      else done = await digest(r.target);
+      await sql`update outbox set status = ${done ? "sent" : "skipped"}, sent_at = ${done ? sql`now()` : null}, last_error = null where id = ${r.id}`;
+      if (done) sent++;
     } catch (e) {
       const code = String((e as { statusCode?: number }).statusCode ?? (e as { code?: string }).code ?? "error").slice(0, 40);
       const wait = Math.min(3600, 15 * 2 ** r.attempts);

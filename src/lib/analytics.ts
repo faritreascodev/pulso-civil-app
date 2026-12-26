@@ -43,7 +43,7 @@ export async function internalAnalytics({ canton, days }: Range) {
     sql<{ name: string; visits: number }[]>`select name, count(distinct visit)::int as visits from metrics where at > ${since} group by name`,
     sql<{ channel: string; sent: number; failed: number; waiting: number }[]>`
       select channel, count(*) filter (where status = 'sent')::int as sent, count(*) filter (where status = 'failed')::int as failed, count(*) filter (where status = 'pending')::int as waiting
-      from outbox where created_at > ${since} group by channel order by channel`,
+      from outbox where created_at > ${since} and status <> 'skipped' group by channel order by channel`,
     sql<{ name: string; total: number }[]>`select g as name, count(*)::int as total from requests, unnest(groups) g where created_at > ${since} and not hidden and status <> 'cancelada' ${where} group by g order by total desc`,
     sql<{ device: string; visits: number }[]>`select device, count(distinct visit)::int as visits from metrics where at > ${since} group by device order by visits desc`,
   ]);
