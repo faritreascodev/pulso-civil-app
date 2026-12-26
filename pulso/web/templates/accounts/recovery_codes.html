@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% load static %}
+{% block scripts %}<script src="{% static 'js/panel.js' %}" defer></script>{% endblock %}
+{% block title %}Guarda tus códigos de respaldo · Pulso Civil{% endblock %}
+{% block content %}
+<h1>Guarda tus códigos de respaldo</h1>
+<p>Tu acceso está listo. Si pierdes el teléfono, cada código te deja ingresar una vez. <strong>No volveremos a mostrarlos.</strong></p>
+<ul class="codes" id="codes">{% for code in codes %}<li>{{ code }}</li>{% endfor %}</ul>
+<p><button type="button" class="btn btn--line" data-copy="#codes" hidden>Copiar códigos</button></p>
+<p><a class="btn btn--main" href="{{ landing }}">Ya los guardé, continuar</a></p>
+{% endblock %}
+{% block footer %}{% endblock %}

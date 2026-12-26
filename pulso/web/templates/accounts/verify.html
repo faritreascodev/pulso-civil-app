@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Segundo paso · Pulso Civil{% endblock %}
+{% block content %}
+<h1>Segundo paso</h1>
+{% if error %}<div class="note note--error" role="alert" tabindex="-1" data-autofocus><p>{{ error }}</p></div>{% endif %}
+<form method="post" class="stack">{% csrf_token %}
+  <div class="field"><label for="token">Código de tu aplicación</label><p class="hint" id="token-hint">Seis dígitos. También sirve un código de respaldo.</p><input id="token" name="token" class="code" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" aria-describedby="token-hint" required autofocus></div>
+  <button class="btn btn--main">Ingresar</button>
+</form>
+<p><a href="{% url 'login' %}">Usar otra cuenta</a></p>
+{% endblock %}
