@@ -3,4 +3,4 @@ useDefault = true
 
 [allowlist]
 description = "Valores ficticios declarados como tales para entornos locales"
-regexes = ['''ensayo-local-sin-valor-real-\d+''', '''guardia-ficticia-local''', '''una-frase-de-prueba-larga''']
+regexes = ['''ensayo-local-sin-valor-real-\d+''', '''guardia-ficticia-local''', '''una-frase-de-prueba-larga''', '''esmeraldas-demo-local''', '''secreto-de-prueba-secreto-de-prueba-00''']
