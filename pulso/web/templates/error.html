@@ -1,8 +1,0 @@
-{% extends "base.html" %}
-{% block title %}{{ title }} · Pulso Civil{% endblock %}
-{% block content %}
-<h1>{{ title }}</h1>
-<p>{{ message }}</p>
-{% if hint %}<p>{{ hint }}</p>{% endif %}
-<p><a href="{% if user.is_verified %}{% if user.can_view_cases %}{% url 'panel' %}{% else %}{% url 'accounts' %}{% endif %}{% else %}/{% endif %}">Volver al inicio</a></p>
-{% endblock %}

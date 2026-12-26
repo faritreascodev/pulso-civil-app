@@ -1,8 +1,0 @@
-{% extends "panel/base.html" %}
-{% block title %}Cuentas · Pulso Civil{% endblock %}
-{% block masthead %}{% with nav='accounts' %}{{ block.super }}{% endwith %}{% endblock %}
-{% block content %}
-<h1>Cuentas del personal</h1>
-<p><a class="btn btn--main" href="{% url 'account_invite' %}">Invitar a una persona</a></p>
-<ul class="plain">{% for person in people %}<li><p><a href="{% url 'account_detail' person.id %}">{{ person.full_name }}</a>{% if not person.is_active %} <strong>Desactivada</strong>{% elif not person.has_usable_password %} <strong>Sin activar</strong>{% endif %}<br><small>{{ person.email }} · {{ person.role_names|join:", " }}</small></p></li>{% endfor %}</ul>
-{% endblock %}
