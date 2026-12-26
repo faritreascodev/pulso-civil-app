@@ -1,0 +1,53 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions: { contents: read }
+concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
+
+jobs:
+  secrets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0 }
+      - run: docker run --rm -v "$PWD:/repo:ro" ghcr.io/gitleaks/gitleaks:v8.28.0 git /repo --redact --config /repo/.gitleaks.toml
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: calidad, run: "sh ops/quality.sh" }
+          - { name: integracion, run: "pytest tests/unit tests/integration -p no:cacheprovider" }
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose build test
+      - run: docker compose run --rm -T test ${{ matrix.run }}
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix: { browser: [chromium, webkit] }
+    name: navegador ${{ matrix.browser }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose build e2e && mkdir -p artifacts && chmod 777 artifacts
+      - run: docker compose run --rm -T e2e pytest tests/e2e -p no:cacheprovider --browser ${{ matrix.browser }}
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: "capturas-${{ matrix.browser }}", path: artifacts/capturas, retention-days: 7 }
+
+  image:
+    runs-on: ubuntu-latest
+    name: imagen de producción
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build --target final -t pulso-civil:local .
+      - run: docker compose --env-file ops/rehearsal.env -f compose.prod.yaml -f compose.rehearsal.yaml up -d --wait proxy worker monitor
+      - run: curl --fail --insecure --silent https://localhost:8443/salud/lista
