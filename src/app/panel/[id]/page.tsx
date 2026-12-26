@@ -60,7 +60,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         {r.photos.length > 0 && <section className="stack-s"><h2>Fotos</h2><ul className="shots">{r.photos.map((p, i) => <li key={p}><a href={`/api/foto/${p}`} target="_blank"><img src={`/api/foto/${p}?m`} alt={`Foto ${i + 1}, abrir grande`} /></a></li>)}</ul><p className="hint">{r.photos_ok ? "El público ve la primera foto." : "Solo la ven instituciones. Revisa que no muestre caras ni documentos antes de publicarla."}</p><StaffActions id={r.id} buttons={[{ action: "fotos", label: r.photos_ok ? "Dejar de mostrar" : "Mostrar al público" }]} /></section>}
       </article>
       <div className="stack-l">
-        {(buttons.length > 0 || side.length > 0) && <section className="note"><StaffActions id={r.id} buttons={[...buttons, ...side]} note={open} /></section>}
+        <StaffActions id={r.id} buttons={[...buttons, ...side]} note={open} />
         {offers.length > 0 && <section className="stack-s"><h2>Personas que se ofrecieron</h2><ul className="timeline">{offers.map((o) => <li key={o.id}><time>{dateTime(o.created_at)}</time><div><strong>{o.name}</strong>, <a href={`tel:+${o.phone}`}>{showPhone(o.phone)}</a>{o.message && <p>{o.message}</p>}</div></li>)}</ul></section>}
         <section className="stack-s"><h2>Historial</h2><ul className="timeline">{events.map((e) => <li key={e.id}><time>{dateTime(e.at)}</time><div>{EVENTS[e.kind] ?? e.kind}<br /><small>{e.actor}{e.name && `, ${e.name}`}</small>{e.note && <p>{e.note}</p>}</div></li>)}</ul></section>
       </div>
