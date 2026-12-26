@@ -1,0 +1,20 @@
+# Plantilla para Render. NO se ha desplegado ni validado: confirma región, planes y precios vigentes.
+services:
+  - type: web
+    name: pulso-civil-web
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    preDeployCommand: sh -c "python manage.py check --deploy --fail-level ERROR && DATABASE_URL=$OWNER_DATABASE_URL python manage.py migrate --noinput && DATABASE_URL=$OWNER_DATABASE_URL python manage.py apply_db_grants"
+    healthCheckPath: /salud/lista
+    envVars: &env
+      - fromGroup: pulso-civil
+  - type: worker
+    name: pulso-civil-worker
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerCommand: python manage.py run_worker
+    envVars: *env
+databases:
+  - name: pulso-civil-db
+    postgresMajorVersion: "17"
+    ipAllowList: []

@@ -1,0 +1,31 @@
+# Ensayo local de producción: misma imagen y proxy con TLS interno, sin servicios contratados.
+# Uso: docker compose --env-file ops/rehearsal.env -f compose.prod.yaml -f compose.rehearsal.yaml up -d
+name: pulso-civil-rehearsal
+
+x-local: &local
+  env_file: !override [ops/rehearsal.env]
+
+services:
+  proxy: { ports: !override ["127.0.0.1:8443:443"] }
+  migrate: { <<: *local, depends_on: { bucket: { condition: service_completed_successfully } } }
+  web:
+    <<: *local
+    environment: { RATE_REPORTS_PER_ORIGIN: "${RATE_REPORTS_PER_ORIGIN:-60}" }
+  worker: { <<: *local, depends_on: { mailpit: { condition: service_started } } }
+  monitor: *local
+  purge: *local
+  minio:
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    command: server /data
+    environment: { MINIO_ROOT_USER: rehearsal, MINIO_ROOT_PASSWORD: rehearsal-secret }
+  bucket:
+    image: pulso-civil:${APP_VERSION:-local}
+    environment:
+      PULSO_ENV: development
+      S3_ENDPOINT_URL: http://minio:9000
+      S3_ACCESS_KEY: rehearsal
+      S3_SECRET_KEY: rehearsal-secret
+    command: ["python", "manage.py", "ensure_bucket"]
+    healthcheck: { disable: true }
+    depends_on: { minio: { condition: service_started } }
+  mailpit: { image: "axllent/mailpit:v1.35.1" }
