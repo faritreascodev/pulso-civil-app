@@ -1,0 +1,14 @@
+{% extends "panel/base.html" %}
+{% block title %}Avisos · Pulso Civil{% endblock %}
+{% block masthead %}{% with nav='alerts' %}{{ block.super }}{% endwith %}{% endblock %}
+{% block content %}
+<h1>Avisos a la guardia</h1>
+{% if queue.problems %}<div class="note note--error"><ul>{% for p in queue.problems %}<li>{{ p }}</li>{% endfor %}</ul><p>Los reportes siguen llegando a la bandeja aunque el correo falle.</p></div>
+{% else %}<p class="note note--success">El proceso de avisos funciona y no hay fallos.</p>{% endif %}
+<h2>Agotaron sus intentos</h2>
+{% if failed %}<ul class="plain">{% for event in failed %}<li><p><a href="{% url 'case' event.report_id %}">Caso {{ event.report.receipt_code|slice:":4" }}</a>, creado el {{ event.created_at|date:"j M, H:i" }}<br><small>Error técnico: {{ event.last_error }}</small></p><form method="post" action="{% url 'retry_alert' event.id %}">{% csrf_token %}<button class="btn btn--line">Reintentar<span class="vh"> aviso del caso {{ event.report.receipt_code|slice:":4" }}</span></button></form></li>{% endfor %}</ul>
+{% else %}<p>Ninguno.</p>{% endif %}
+<h2>En espera</h2>
+{% if waiting %}<ul class="plain">{% for event in waiting %}<li><p><a href="{% url 'case' event.report_id %}">Caso {{ event.report.receipt_code|slice:":4" }}</a><br><small>Intentos: {{ event.attempts }}. Próximo: {{ event.next_attempt_at|date:"H:i:s" }}{% if event.last_error %}. Último error: {{ event.last_error }}{% endif %}</small></p></li>{% endfor %}</ul>
+{% else %}<p>Ninguno.</p>{% endif %}
+{% endblock %}

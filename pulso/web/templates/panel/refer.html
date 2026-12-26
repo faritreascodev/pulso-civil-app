@@ -1,0 +1,28 @@
+{% extends "panel/base.html" %}
+{% block title %}Derivar caso {{ report.receipt_code|slice:":4" }} · Pulso Civil{% endblock %}
+{% block masthead %}{% with nav='tray' %}{{ block.super }}{% endwith %}{% endblock %}
+{% block content %}
+<p class="back back--all"><a href="{% url 'case' report.id %}{% if query %}?{{ query }}{% endif %}">Volver al caso</a></p>
+<h1>Derivar el caso {{ report.receipt_code|slice:":4" }}</h1>
+<p>Pulso Civil no comunica nada por ti. Primero avisa al organismo por el canal autorizado y después registra aquí lo que hiciste.</p>
+{% if errors %}<div class="note note--error" role="alert" tabindex="-1" data-autofocus><h2>Falta corregir algo</h2><ul>{% for field, message in errors.items %}<li><a href="#{% if field == 'form' %}summary{% else %}{{ field }}{% endif %}">{{ message }}</a></li>{% endfor %}</ul></div>{% endif %}
+<form method="post" action="{% url 'case_action' report.id %}{% if query %}?{{ query }}{% endif %}" class="stack" novalidate>
+  {% csrf_token %}<input type="hidden" name="version" value="{{ report.version }}">
+  <h2>1. Revisa el resumen</h2>
+  <p class="hint" id="summary-hint">No incluye nombre, foto ni ubicación del teléfono. Quita del texto cualquier dato personal que no haga falta.</p>
+  {% if warnings %}<div class="note note--warning"><p><strong>Revisa estos posibles datos personales:</strong></p><ul>{% for item in warnings %}<li>{{ item }}</li>{% endfor %}</ul></div>{% endif %}
+  <div class="field"><label for="summary">Resumen para comunicar</label>
+  <textarea id="summary" name="summary" rows="9" maxlength="{{ summary_max }}" required aria-describedby="summary-hint{% if errors.summary %} summary-error{% endif %}" {% if errors.summary %}aria-invalid="true"{% endif %}>{{ summary }}</textarea>
+  {% if errors.summary %}<p class="error" id="summary-error">{{ errors.summary }}</p>{% endif %}
+  <button type="button" class="btn btn--line" data-copy="#summary" hidden>Copiar resumen</button></div>
+
+  <h2>2. Registra la comunicación</h2>
+  <div class="field"><label for="entity">Organismo</label><input id="entity" name="entity" maxlength="120" value="{{ data.entity }}" autocomplete="off" required {% if errors.entity %}aria-invalid="true" aria-describedby="entity-error"{% endif %}>{% if errors.entity %}<p class="error" id="entity-error">{{ errors.entity }}</p>{% endif %}</div>
+  <div class="field"><label for="channel">Canal</label><select id="channel" name="channel" required {% if errors.channel %}aria-invalid="true" aria-describedby="channel-error"{% endif %}><option value="">Elige un canal</option>{% for value, label in channels %}<option value="{{ value }}" {% if value == data.channel %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>{% if errors.channel %}<p class="error" id="channel-error">{{ errors.channel }}</p>{% endif %}</div>
+  <div class="field"><label for="communicated_at">Fecha y hora de la comunicación</label><input id="communicated_at" name="communicated_at" type="datetime-local" max="{{ now }}" value="{{ moment|default:now }}" required {% if errors.communicated_at %}aria-invalid="true" aria-describedby="communicated-error"{% endif %}>{% if errors.communicated_at %}<p class="error" id="communicated-error">{{ errors.communicated_at }}</p>{% endif %}</div>
+  <div class="field"><label for="reference">Referencia</label><p class="hint" id="reference-hint">Número de caso, cargo o turno de quien atendió.</p><input id="reference" name="reference" maxlength="120" value="{{ data.reference }}" autocomplete="off" required aria-describedby="reference-hint{% if errors.reference %} reference-error{% endif %}" {% if errors.reference %}aria-invalid="true"{% endif %}>{% if errors.reference %}<p class="error" id="reference-error">{{ errors.reference }}</p>{% endif %}</div>
+  <div class="check"><input type="checkbox" id="confirmed" name="confirmed" value="1" {% if data.confirmed %}checked{% endif %} required {% if errors.confirmed %}aria-invalid="true" aria-describedby="confirmed-error"{% endif %}><label for="confirmed">Ya comuniqué este resumen por el canal indicado</label></div>
+  {% if errors.confirmed %}<p class="error" id="confirmed-error">{{ errors.confirmed }}</p>{% endif %}
+  <button class="btn btn--main" name="action" value="refer">Registrar derivación</button>
+</form>
+{% endblock %}

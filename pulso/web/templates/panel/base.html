@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% load static %}
+{% block brand_url %}{% if user.can_view_cases %}{% url 'panel' %}{% else %}{% url 'accounts' %}{% endif %}{% endblock %}
+{% block body_class %}staff{% endblock %}
+{% block scripts %}<script src="{% static 'js/panel.js' %}" defer></script>{% endblock %}
+{% block masthead %}
+<nav class="nav" aria-label="Panel">
+  {% if user.can_view_cases %}<a href="{% url 'panel' %}" {% if nav == 'tray' %}aria-current="page"{% endif %}>Bandeja</a>{% endif %}
+  {% if user.is_supervisor %}<a href="{% url 'alerts' %}" {% if nav == 'alerts' %}aria-current="page"{% endif %}>Avisos</a>{% endif %}
+  {% if user.is_account_admin %}<a href="{% url 'accounts' %}" {% if nav == 'accounts' %}aria-current="page"{% endif %}>Cuentas</a>{% endif %}
+</nav>
+<form method="post" action="{% url 'logout' %}" class="who">{% csrf_token %}<span>{{ user.full_name }}</span><button class="btn btn--quiet">Salir</button></form>
+{% endblock %}
+{% block footer %}{% endblock %}

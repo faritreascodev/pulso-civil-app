@@ -1,0 +1,96 @@
+{% extends "panel/base.html" %}{% load pulso %}
+{% block title %}Caso {{ report.receipt_code|slice:":4" }} · Pulso Civil{% endblock %}
+{% block main_class %}desk desk--open{% endblock %}
+{% block masthead %}{% with nav='tray' %}{{ block.super }}{% endwith %}{% endblock %}
+{% block content %}
+{% include "panel/_list.html" %}
+<article class="case" aria-labelledby="case-title">
+  <p class="back"><a href="{% url 'panel' %}{% if query %}?{{ query }}{% endif %}#caso-{{ report.id }}">Volver a la bandeja</a></p>
+  {% if conflict %}<div class="note note--error" role="alert" tabindex="-1" data-autofocus><p><strong>No se guardó el cambio.</strong> {{ conflict }}</p></div>{% endif %}
+  <header class="case__head">
+    <h1 id="case-title">Caso {{ report.receipt_code|slice:":4" }}<span class="vh">, </span> <span class="state state--{{ report.status }}">{{ report.get_status_display }}</span></h1>
+    <p class="case__sub">Recibido el {{ report.created_at|date:"j \d\e F, H:i" }}, {{ report.created_at|ago }}. <strong>Sin verificar.</strong></p>
+  </header>
+
+  {% if can_take %}
+  <form method="post" action="{% url 'case_action' report.id %}{% if query %}?{{ query }}{% endif %}" class="act act--main">{% csrf_token %}<input type="hidden" name="version" value="{{ report.version }}"><button class="btn btn--main" name="action" value="take">Tomar caso</button></form>
+  {% elif not is_owner and report.status != 'closed' and report.assignee %}<p class="note">Lo lleva {{ report.assignee.full_name }}. Puedes leerlo, pero no modificarlo.</p>
+  {% endif %}
+
+  <h2>Relato</h2>
+  <p class="story">{{ report.story|linebreaksbr }}</p>
+
+  <dl class="facts">
+    <div><dt>Lugar indicado</dt><dd>{% if report.place %}{{ report.place }}{% elif not report.has_coordinates %}<span class="missing">Falta ubicación</span>{% else %}Sin referencia escrita{% endif %}</dd></div>
+    {% if report.has_coordinates %}<div><dt>Ubicación del teléfono</dt><dd><span id="coords" class="num">{{ report.latitude|stringformat:"s" }}, {{ report.longitude|stringformat:"s" }}</span><br>Precisión de {{ report.accuracy_m }} m. Puede no ser el lugar del hecho.<br><button type="button" class="btn btn--quiet" data-copy="#coords" hidden>Copiar coordenadas</button></dd></div>{% endif %}
+    <div><dt>Quién reporta</dt><dd>{% if report.alias %}{{ report.alias }} (nombre sin comprobar){% else %}No lo indicó{% endif %}</dd></div>
+    <div><dt>Prioridad</dt><dd>{% if report.priority == 'high' %}<span class="high">Alta</span>{% else %}{{ report.get_priority_display }}{% endif %}</dd></div>
+    <div><dt>Responsable</dt><dd>{% if is_owner %}Tú{% elif report.assignee %}{{ report.assignee.full_name }}{% else %}Nadie todavía{% endif %}</dd></div>
+    <div><dt>Foto</dt><dd>
+      {% if not has_photo %}Sin foto
+      {% elif can_view_photo %}<div data-photo-viewer><a class="btn btn--line" href="{% url 'case_photo' report.id %}" data-photo-show>Mostrar foto</a><p class="hint">Puede tener contenido sensible. La consulta queda registrada.</p></div>
+      {% else %}Hay una foto. La ve quien lleva el caso.{% endif %}
+    </dd></div>
+  </dl>
+
+  {% if can_work %}
+  <section class="work" aria-labelledby="work-title">
+    <h2 id="work-title">Trabajar el caso</h2>
+    <form method="post" action="{% url 'case_action' report.id %}{% if query %}?{{ query }}{% endif %}" class="act">
+      {% csrf_token %}<input type="hidden" name="version" value="{{ report.version }}">
+      <fieldset class="choices"><legend>Prioridad</legend>
+        {% for value, label in priorities %}<div class="choice"><input type="radio" name="priority" id="p-{{ value }}" value="{{ value }}" required {% if value == report.priority %}checked{% endif %}><label for="p-{{ value }}">{{ label }}</label></div>{% endfor %}
+      </fieldset>
+      <button class="btn btn--line" name="action" value="prioritize">Guardar prioridad</button>
+    </form>
+    <p><a class="btn btn--main" href="{% url 'refer' report.id %}{% if query %}?{{ query }}{% endif %}">Preparar derivación</a></p>
+  </section>
+  {% endif %}
+
+  {% if close_reasons %}
+  <details class="work"><summary>Cerrar el caso</summary>
+    <form method="post" action="{% url 'case_action' report.id %}{% if query %}?{{ query }}{% endif %}" class="act">
+      {% csrf_token %}<input type="hidden" name="version" value="{{ report.version }}">
+      <label for="close-reason">Motivo</label>
+      <select id="close-reason" name="reason" required>{% if close_reasons|length > 1 %}<option value="">Elige un motivo</option>{% endif %}{% for value, label in close_reasons %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+      <button class="btn btn--danger" name="action" value="close">Cerrar caso</button>
+    </form>
+  </details>
+  {% endif %}
+
+  {% if reopen_reasons %}
+  <details class="work"><summary>Reabrir el caso</summary>
+    <form method="post" action="{% url 'case_action' report.id %}{% if query %}?{{ query }}{% endif %}" class="act">
+      {% csrf_token %}<input type="hidden" name="version" value="{{ report.version }}">
+      <label for="reopen-reason">Motivo</label>
+      <select id="reopen-reason" name="reason" required><option value="">Elige un motivo</option>{% for value, label in reopen_reasons %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+      <button class="btn btn--line" name="action" value="reopen">Reabrir caso</button>
+    </form>
+  </details>
+  {% endif %}
+
+  {% if assignees %}
+  <details class="work"><summary>Cambiar responsable</summary>
+    <form method="post" action="{% url 'case_action' report.id %}{% if query %}?{{ query }}{% endif %}" class="act">
+      {% csrf_token %}<input type="hidden" name="version" value="{{ report.version }}">
+      <label for="assignee">Nuevo responsable</label>
+      <select id="assignee" name="assignee" required><option value="">Elige una persona</option>{% for person in assignees %}<option value="{{ person.id }}">{{ person.full_name }}{% if person.id == user.id %} (tú){% endif %}</option>{% endfor %}</select>
+      <button class="btn btn--line" name="action" value="reassign">Cambiar responsable</button>
+    </form>
+  </details>
+  {% endif %}
+
+  {% for referral in referrals %}
+  <section class="work"><h2>Derivación a {{ referral.entity }}</h2>
+    <dl class="facts"><div><dt>Comunicada</dt><dd>{{ referral.communicated_at|date:"j \d\e F, H:i" }} por {{ referral.get_channel_display|lower }}</dd></div><div><dt>Referencia</dt><dd>{{ referral.reference }}</dd></div><div><dt>Registró</dt><dd>{{ referral.created_by.full_name }}</dd></div></dl>
+    <details><summary>Resumen comunicado</summary><p class="story">{{ referral.summary|linebreaksbr }}</p></details>
+    <p class="hint">Deja constancia de la comunicación. No implica que el organismo la aceptó ni que el hecho se resolvió.</p>
+  </section>
+  {% endfor %}
+
+  <section class="work" aria-labelledby="history-title"><h2 id="history-title">Historial</h2>
+    <ol class="history">{% for event in history %}<li><time datetime="{{ event.created_at|date:'c' }}">{{ event.created_at|date:"j M H:i" }}</time><span>{{ event.get_action_display }}{% if event.reason_label %}: {{ event.reason_label|lower }}{% endif %}{% if event.subject and event.subject_id != event.actor_id %}: {{ event.subject.full_name }}{% endif %}{% if event.actor %}<br><small>{{ event.actor.full_name }}</small>{% endif %}</span></li>{% endfor %}</ol>
+    {% if views %}<details><summary>Consultas al caso ({{ views|length }})</summary><ol class="history">{% for event in views %}<li><time datetime="{{ event.created_at|date:'c' }}">{{ event.created_at|date:"j M H:i" }}</time><span>{{ event.get_action_display }}<br><small>{{ event.actor.full_name }}</small></span></li>{% endfor %}</ol></details>{% endif %}
+  </section>
+</article>
+{% endblock %}

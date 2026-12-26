@@ -1,0 +1,47 @@
+{% load pulso %}<div class="ledger" data-ledger data-since="{{ activity.since|date:'c' }}" data-received="{{ activity.received }}" data-changed="{{ activity.changed }}" data-changes-url="{% url 'changes' %}">
+  <div class="ledger__head">
+    <h{% if report %}2{% else %}1{% endif %} class="ledger__title" tabindex="-1" data-ledger-title>Bandeja</h{% if report %}2{% else %}1{% endif %}>
+    <p class="sync"><span data-sync>Actualizada {{ synced_at|date:"H:i:s" }}</span> <button type="button" class="btn btn--quiet" data-refresh hidden>Actualizar</button><a href="{{ request.get_full_path }}" data-without-js>Actualizar</a></p>
+  </div>
+  <div role="status" class="arrivals"><button type="button" class="btn btn--main" data-arrivals hidden></button></div>
+  <p class="note note--error" data-offline role="alert" hidden>Sin conexión con el servidor. La lista puede estar desactualizada. Reintentamos solos.</p>
+  <div class="note note--error" data-expired role="alert" hidden><p>Tu sesión venció. <a href="{% url 'login' %}?next={{ request.get_full_path|urlencode }}">Ingresa otra vez</a></p></div>
+  {% if queue.problems %}<div class="note note--warning"><p><strong>Los avisos por correo están fallando.</strong> Revisa la bandeja con frecuencia.{% if user.is_supervisor %} <a href="{% url 'alerts' %}">Ver avisos</a>{% endif %}</p></div>{% endif %}
+
+  <details class="filters" {% if filters.active %}open{% endif %}>
+    <summary>Filtrar{% if filters.active %} · filtros activos{% endif %}</summary>
+    <form method="get" action="{% url 'panel' %}">
+      <div><label for="f-status">Estado</label><select id="f-status" name="status">{% for v, l in status_options.items %}<option value="{{ v }}" {% if v == filters.status %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+      <div><label for="f-priority">Prioridad</label><select id="f-priority" name="priority">{% for v, l in priority_options.items %}<option value="{{ v }}" {% if v == filters.priority %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+      <div><label for="f-location">Ubicación</label><select id="f-location" name="location">{% for v, l in location_options.items %}<option value="{{ v }}" {% if v == filters.location %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+      <div><label for="f-age">Antigüedad</label><select id="f-age" name="age">{% for v, l in age_options.items %}<option value="{{ v }}" {% if v == filters.age %}selected{% endif %}>{{ l }}</option>{% endfor %}</select></div>
+      <div class="check"><input type="checkbox" id="f-mine" name="mine" value="1" {% if filters.mine %}checked{% endif %}><label for="f-mine">Solo mis casos</label></div>
+      <div class="filters__go"><button class="btn btn--line">Aplicar</button>{% if filters.active %} <a href="{% url 'panel' %}">Quitar filtros</a>{% endif %}</div>
+    </form>
+  </details>
+
+  {% if oldest %}<p class="oldest">El más antiguo sin revisar llegó {{ oldest.created_at|ago }}. <a href="{% url 'case' oldest.id %}{% if query %}?{{ query }}{% endif %}">Abrirlo</a></p>{% endif %}
+
+  {% if page.items %}
+  <ol class="rows">
+    {% for item in page.items %}
+    <li id="caso-{{ item.id }}" class="row row--{{ item.status }}{% if item.priority == 'high' and item.status != 'closed' %} row--high{% endif %}">
+      <a href="{% url 'case' item.id %}{% if query %}?{{ query }}{% endif %}" {% if item.id == report.id %}aria-current="true"{% endif %}>
+        <span class="row__time"><time datetime="{{ item.created_at|date:'c' }}">{{ item.created_at|date:"H:i" }}</time><span class="row__date">{{ item.created_at|date:"j M" }}</span></span>
+        <span class="row__body">
+          <span class="row__meta"><span class="state state--{{ item.status }}">{{ item.get_status_display }}</span>{% if item.priority == 'high' %}<span class="high">Prioridad alta</span>{% elif item.priority != 'unset' %}<span>Prioridad {{ item.get_priority_display|lower }}</span>{% endif %}{% if item.assignee %}<span>{% if item.assignee_id == user.id %}A tu cargo{% else %}{{ item.assignee.full_name }}{% endif %}</span>{% endif %}</span>
+          <span class="row__place">{% if item.place %}{{ item.place }}{% elif item.has_coordinates %}Ubicación del teléfono{% else %}<span class="missing">Falta ubicación</span>{% endif %}</span>
+          <span class="row__story">{{ item.story|truncatechars:130 }}</span>
+        </span>
+      </a>
+    </li>
+    {% endfor %}
+  </ol>
+  <nav class="pager" aria-label="Páginas de la bandeja">{% if has_cursor %}<a href="{% url 'panel' %}{{ first_page_url }}">Volver al principio</a>{% endif %}{% if page.next_cursor %}<a href="{% url 'panel' %}{{ next_url }}">Ver más</a>{% endif %}</nav>
+  {% else %}
+  <div class="empty">
+    {% if filters.active %}<p><strong>Ningún caso coincide con estos filtros.</strong></p><p><a href="{% url 'panel' %}">Ver todos los abiertos</a></p>
+    {% else %}<p><strong>No hay casos abiertos.</strong></p><p>Los reportes nuevos aparecerán aquí. Esta página se revisa sola cada 10 segundos.</p>{% endif %}
+  </div>
+  {% endif %}
+</div>

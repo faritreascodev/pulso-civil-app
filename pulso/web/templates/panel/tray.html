@@ -1,0 +1,8 @@
+{% extends "panel/base.html" %}
+{% block title %}Bandeja · Pulso Civil{% endblock %}
+{% block main_class %}desk{% endblock %}
+{% block masthead %}{% with nav='tray' %}{{ block.super }}{% endwith %}{% endblock %}
+{% block content %}
+{% include "panel/_list.html" %}
+<div class="desk__blank"><p>Elige un caso de la lista para ver su detalle.</p></div>
+{% endblock %}
