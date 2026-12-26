@@ -1,5 +1,5 @@
 import "server-only";
-import nodemailer from "nodemailer";
+import nodemailer, { type Transporter } from "nodemailer";
 import * as webpush from "web-push";
 import { sql, type Tx } from "./db";
 
@@ -24,7 +24,7 @@ export const queueDigests = (tx: Tx, institutionIds: string[]) =>
 type Row = { id: string; channel: "push" | "email" | "digest"; target: string; payload: Message; attempts: number };
 const link = (path: string) => new URL(path, process.env.APP_URL ?? "http://localhost:3000").href;
 
-let mailer: nodemailer.Transporter | undefined;
+let mailer: Transporter | undefined;
 async function email(to: string, m: Message) {
   mailer ??= nodemailer.createTransport(process.env.SMTP_URL, { from: process.env.MAIL_FROM });
   await mailer.sendMail({ to, subject: m.title, text: `${m.body}\n\n${link(m.url)}\n\nPulso Civil` });
