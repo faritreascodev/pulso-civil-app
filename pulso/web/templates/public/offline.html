@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Sin conexión · Pulso Civil{% endblock %}
+{% block content %}
+<h1>No hay conexión</h1>
+<p>No se envió ningún reporte. Para enviarlo necesitas internet.</p>
+{% include "partials/emergency.html" %}
+<ol class="steps"><li>Una llamada puede funcionar aunque los datos fallen.</li><li>Prueba en un lugar abierto o con otra red.</li><li>Cuando vuelva la señal, abre de nuevo el formulario.</li></ol>
+<p><a class="btn btn--main" href="/">Volver a intentar</a></p>
+{% endblock %}
+{% block footer %}{% endblock %}

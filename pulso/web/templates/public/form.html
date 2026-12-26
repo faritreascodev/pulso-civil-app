@@ -1,0 +1,102 @@
+{% extends "base.html" %}{% load static %}
+{% block title %}{% if errors %}Revisa el formulario · {% endif %}Enviar un reporte · Pulso Civil{% endblock %}
+{% block robots %}index{% endblock %}
+{% block scripts %}<script src="{% static 'js/report-form.js' %}" defer></script>{% endblock %}
+{% block content %}
+<div data-form-view>
+{% include "partials/emergency.html" %}
+<h1 class="lead">Enviar un reporte</h1>
+<p class="sub">Sin cuenta. Solo el relato es obligatorio.{% if site.service_hours %} Revisión: {{ site.service_hours }}.{% endif %}</p>
+
+{% if conflict %}
+<div class="note note--error" role="alert" tabindex="-1" data-autofocus>
+  <h2>Ya recibimos una versión anterior</h2>
+  <p>Este formulario ya se había enviado con otro texto. Si quieres enviar también lo que ves ahora, pulsa «Enviar reporte» y quedará como un reporte nuevo.</p>
+</div>
+{% endif %}
+<div class="note note--error" data-summary role="alert" tabindex="-1" {% if errors %}data-autofocus{% else %}hidden{% endif %}>
+  <h2>Falta corregir algo</h2>
+  <ul>{% for field, message in errors.items %}<li><a href="#{% if field == 'form' %}story{% elif field == 'location' %}place{% else %}{{ field }}{% endif %}">{{ message }}</a></li>{% endfor %}</ul>
+</div>
+
+<form method="post" action="{% url 'submit' %}" class="track" data-report-form novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="idempotency_key" value="{{ key }}">
+
+  <section class="stop" data-stop="story">
+    <svg class="stop__line" aria-hidden="true" focusable="false"><line x1="50%" x2="50%" y1="16" y2="100%"/><circle cx="50%" cy="16" r="7"/></svg>
+    <div class="field">
+      <label for="story">¿Qué pasó?</label>
+      <p class="hint" id="story-hint">Ejemplo: Se derrumbó una pared y hay personas atrapadas.</p>
+      <textarea id="story" name="story" rows="4" required aria-describedby="story-hint story-count{% if errors.story %} story-error{% endif %}" {% if errors.story %}aria-invalid="true"{% endif %}>{{ values.story }}</textarea>
+      <p class="hint count" id="story-count" data-count data-max="{{ limits.story }}">Hasta {{ limits.story }} caracteres</p>
+      <p class="error" id="story-error" data-error="story" {% if not errors.story %}hidden{% endif %}>{{ errors.story }}</p>
+    </div>
+  </section>
+
+  <section class="stop" data-stop="place">
+    <svg class="stop__line" aria-hidden="true" focusable="false"><line x1="50%" x2="50%" y1="0" y2="100%"/><circle cx="50%" cy="16" r="7"/></svg>
+    <div class="field">
+      <label for="place">¿Dónde ocurrió? <span class="opt">(opcional)</span></label>
+      <p class="hint" id="place-hint">Calle, barrio o un lugar conocido cercano.</p>
+      <input id="place" name="place" type="text" maxlength="{{ limits.place }}" autocomplete="off" value="{{ values.place }}" aria-describedby="place-hint{% if errors.place %} place-error{% endif %}" {% if errors.place %}aria-invalid="true"{% endif %}>
+      <p class="error" id="place-error" data-error="place" {% if not errors.place %}hidden{% endif %}>{{ errors.place }}</p>
+      <input type="hidden" name="latitude" value="{{ values.latitude }}">
+      <input type="hidden" name="longitude" value="{{ values.longitude }}">
+      <input type="hidden" name="accuracy" value="{{ values.accuracy }}">
+      <div data-location hidden>
+        <button type="button" class="btn btn--line" data-locate aria-describedby="locate-hint">Usar mi ubicación</button>
+        <p class="hint" id="locate-hint">Es donde está tu teléfono, que puede no ser el lugar del hecho.</p>
+      </div>
+      <div class="chip" data-location-chip hidden>
+        <p><strong>Ubicación agregada</strong><br><span data-location-text></span></p>
+        <button type="button" class="btn btn--quiet" data-location-clear>Quitar ubicación</button>
+      </div>
+      <p class="live" role="status" data-location-status></p>
+      <p class="error" data-error="location" {% if not errors.location %}hidden{% endif %}>{{ errors.location }}</p>
+    </div>
+  </section>
+
+  <section class="stop stop--last" data-stop="photo">
+    <svg class="stop__line" aria-hidden="true" focusable="false"><line x1="50%" x2="50%" y1="0" y2="16"/><circle cx="50%" cy="16" r="7"/></svg>
+    <div class="field">
+      <h2 class="label" id="photo-label">Foto <span class="opt">(opcional)</span></h2>
+      <p class="hint" id="photo-hint">No fotografíes a víctimas ni documentos. Tu seguridad va primero.</p>
+      <p class="hint" data-without-js>Podrás agregarla en la pantalla siguiente, después de enviar el relato.</p>
+      <div class="pair" data-photo-pick hidden>
+        <button type="button" class="btn btn--line" data-photo-camera>Tomar foto</button>
+        <button type="button" class="btn btn--line" data-photo-gallery>Elegir foto</button>
+        <input type="file" data-photo-input accept="image/jpeg,image/png,image/webp" tabindex="-1" aria-labelledby="photo-label" hidden>
+      </div>
+      <div class="chip chip--photo" data-photo-chip hidden>
+        <img data-photo-preview alt="Vista previa de la foto elegida">
+        <div><p data-photo-name></p><button type="button" class="btn btn--quiet" data-photo-clear>Quitar foto</button></div>
+      </div>
+      <p class="error" data-error="photo" role="alert" hidden></p>
+    </div>
+  </section>
+
+  <div class="after">
+    <div class="field">
+      <label for="alias">Tu nombre o apodo <span class="opt">(opcional)</span></label>
+      <input id="alias" name="alias" type="text" maxlength="{{ limits.alias }}" autocomplete="nickname" value="{{ values.alias }}" aria-describedby="alias-error" {% if errors.alias %}aria-invalid="true"{% endif %}>
+      <p class="error" id="alias-error" data-error="alias" {% if not errors.alias %}hidden{% endif %}>{{ errors.alias }}</p>
+    </div>
+    <p class="consent">Usamos estos datos para revisar el reporte. Los ve el personal autorizado de {{ site.data_controller|default:"la organización responsable" }}, que puede comunicar un resumen al organismo que corresponda. <a href="{% url 'privacy' %}">Cómo cuidamos tus datos</a></p>
+    <div class="note note--error" data-problem role="alert" tabindex="-1" hidden><h2 data-problem-title></h2><p data-problem-text></p></div>
+    <button type="submit" class="btn btn--main" data-submit>Enviar reporte</button>
+    <p class="live" role="status" data-progress></p>
+  </div>
+</form>
+</div>
+<template data-receipt-template>
+  {% include "partials/receipt_body.html" with awaiting_review=True %}
+  <section class="photo-state" data-photo-state hidden>
+    <h2>Foto</h2>
+    <p role="status" data-photo-status></p>
+    <progress max="100" value="0" data-photo-progress aria-label="Envío de la foto" hidden></progress>
+    <button type="button" class="btn btn--line" data-photo-retry hidden>Reintentar foto</button>
+  </section>
+  <p class="again"><a data-another href="/">Enviar otro reporte</a></p>
+</template>
+{% endblock %}

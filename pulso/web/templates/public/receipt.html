@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Reporte recibido · Pulso Civil{% endblock %}
+{% block content %}
+{% include "partials/receipt_body.html" %}
+<section class="photo-state">
+  <h2>Foto</h2>
+  {% if photo_error %}<p class="error" role="alert">{{ photo_error }}</p>{% endif %}
+  {% if has_photo %}<p>Foto recibida.</p>
+  {% elif photo_authorization %}
+  <p>Tu reporte ya está recibido. Si quieres, agrega una foto en los próximos 15 minutos.</p>
+  <form method="post" action="{% url 'upload_photo' %}" enctype="multipart/form-data">
+    {% csrf_token %}<input type="hidden" name="authorization" value="{{ photo_authorization }}">
+    <label for="photo">Foto JPEG, PNG o WebP de hasta 8 MB</label>
+    <p class="hint" id="photo-hint">No fotografíes a víctimas ni documentos.</p>
+    <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-hint" required>
+    <button type="submit" class="btn btn--line">Agregar foto</button>
+  </form>
+  {% else %}<p>Este reporte no tiene foto. El plazo para agregarla terminó.</p>{% endif %}
+</section>
+{% include "partials/emergency.html" %}
+<p class="again"><a href="/">Enviar otro reporte</a></p>
+{% endblock %}

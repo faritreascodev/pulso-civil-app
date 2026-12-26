@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Uso de tus datos · Pulso Civil{% endblock %}
+{% block content %}
+<article class="prose">
+<h1>Uso de tus datos</h1>
+{% if site.demo %}<p class="note note--warning">Esta es una demostración. No envíes datos reales. Antes de operar, la organización debe validar este texto y los plazos con asesoría legal local.</p>{% endif %}
+<h2>Quién responde</h2>
+<p>{{ site.data_controller|default:"Responsable por definir antes de operar." }}{% if site.privacy_contact %} Contacto: {{ site.privacy_contact }}.{% endif %}</p>
+<h2>Qué guardamos</h2>
+<ul>
+  <li>Tu relato. Es lo único obligatorio.</li>
+  <li>El lugar, la ubicación del teléfono, la foto y el nombre, solo si los agregas.</li>
+  <li>La hora de recepción y el código del reporte.</li>
+</ul>
+<p>Quitamos de la foto los datos ocultos, como el lugar donde se tomó, y descartamos el archivo original.</p>
+<h2>Para qué y quién lo ve</h2>
+<p>El personal autorizado, con cuenta individual y doble verificación, revisa el reporte. Si corresponde, una persona comunica un resumen a un organismo. Por defecto, ese resumen no incluye tu nombre, la foto ni la ubicación del teléfono. Cada consulta queda registrada.</p>
+<h2>Cuánto tiempo</h2>
+<p>Los reportes cerrados se borran después de {{ site.report_retention_days }} días. El registro de acciones del personal, sin tu relato, se conserva {{ site.audit_retention_days }} días.</p>
+<h2>En tu dispositivo</h2>
+<p>Usamos cookies necesarias para proteger el formulario y mostrarte el recibo durante dos horas. No hay publicidad ni seguimiento. Para limitar abusos guardamos por unos minutos una huella cifrada del origen de la conexión, no la dirección.</p>
+<p><a href="/">Volver al formulario</a></p>
+</article>
+{% endblock %}
